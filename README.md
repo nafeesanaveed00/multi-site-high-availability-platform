@@ -42,7 +42,7 @@ flowchart LR
 | Ansible re-run (idempotency) | `changed=0` |
 | Validation | **30 PASS / 0 FAIL / 0 NOT RUN** with sudo ([log](reports/validation-20261202-183409.log)); latest run as a normal user: 28 PASS, 2 NOT RUN (root-only checks) ([report](reports/validation-report.md)) |
 | Latest HA run, app v1.0.1 ([report](reports/ha-test-20261202-190121.md)) | **10/10 PASS** after a 23 s rebuild from code |
-| Report figures | 24 real captures in [docs/screenshots](docs/screenshots), embedded in [docs/report.md](docs/report.md) |
+| Report figures | 23 real captures in [docs/screenshots](docs/screenshots), embedded in [docs/report.md](docs/report.md) |
 
 ## Quick start
 

@@ -39,7 +39,6 @@ rebuild and a validation, in about 3 minutes):
 | 21 | 21-network-cut.png | Site network outage failover | `simulate-failure.sh ... --mode network` | Fig. 21 |
 | 22 | 22-rebuild-and-ha-tests.png | Rebuild from code + HA suite 10/10 | `rebuild.sh` | Fig. 22 |
 | 23 | 23-validation-report.png | Validation PASS/FAIL/NOT RUN | `validate.sh` | Fig. 23 |
-| 24 | 24-github-repository.png | Published repository | browser, GitHub page | Fig. 24 |
 
 **Not captured:** the VMware Workstation *VM settings* window. It is outside the VM, so it cannot be
 captured from inside it. If your instructor wants it, take it on the Windows host (VM → *Edit
