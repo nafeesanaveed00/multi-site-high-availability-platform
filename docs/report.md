@@ -161,6 +161,9 @@ The project was published to GitHub after a secret scan (no keys, tokens, kubeco
 Terraform state in the repository):
 https://github.com/nafeesanaveed00/multi-site-high-availability-platform
 
+![Figure 24 - GitHub](screenshots/24-github-repository.png)
+*Figure 24: The published public repository: 7 commits, with nafeesanaveed00 as the only contributor.*
+
 ## 12. Limitations
 Single VM / node / proxy failure domain, no TLS and a stateless app. See [limitations.md](limitations.md).
 Not captured as a figure: the VMware Workstation VM settings dialog, which is outside the VM and
