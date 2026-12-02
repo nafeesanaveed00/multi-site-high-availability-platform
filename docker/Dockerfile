@@ -1,11 +1,11 @@
 # Container image for the Aegis multi-site demo application.
 # Build context is the repository root:
-#   docker build -f docker/Dockerfile -t localhost/aegis-web:1.0.0 .
+#   docker build -f docker/Dockerfile -t localhost/aegis-web:1.0.1 .
 #
 # The base image tag is pinned to an exact Python patch + Alpine release.
 FROM python:3.13.13-alpine3.23
 
-ARG APP_VERSION=1.0.0
+ARG APP_VERSION=1.0.1
 LABEL org.opencontainers.image.title="aegis-web" \
       org.opencontainers.image.description="Multi-site HA demo web application" \
       org.opencontainers.image.version="${APP_VERSION}" \
@@ -21,8 +21,13 @@ RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
 
 WORKDIR /app
 # Files are owned by root and only readable by the app user: the process cannot modify its own code.
-COPY --chown=root:root --chmod=0644 application/app.py /app/app.py
-COPY --chown=root:root --chmod=0644 application/static/style.css /app/static/style.css
+# (Permissions are set with an explicit RUN: `COPY --chmod=0644` would also apply 0644 to the
+#  created /app/static directory, removing its execute bit and making the stylesheet unreadable.)
+COPY application/app.py /app/app.py
+COPY application/static/style.css /app/static/style.css
+RUN chown -R root:root /app \
+ && chmod 0755 /app /app/static \
+ && chmod 0644 /app/app.py /app/static/style.css
 
 USER 10001:10001
 EXPOSE 8080

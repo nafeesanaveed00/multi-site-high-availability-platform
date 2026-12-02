@@ -26,7 +26,7 @@ the Git repository instead of being configured by hand.
 |-------|----------------|
 | Sites | **Site A** (172.16.10.0/24) and **Site B** (172.16.20.0/24). Each is a dedicated Linux network interface plus a dedicated Kubernetes namespace with its own quota, policies and application copy. |
 | Platform | One **K3s** Kubernetes node (v1.37.2+k3s1) on the Ubuntu 26.04 VMware VM |
-| Application | Python web app (container image `localhost/aegis-web:1.0.0`). It shows which site answered and exposes `/health`. |
+| Application | Python web app (container image `localhost/aegis-web:1.0.1`). It shows which site answered and exposes `/health`. |
 | Front end | **HAProxy** on port 8080. It health-checks both sites every 2 s. Site A is the primary and Site B the backup, with automatic failover and failback. |
 | Automation | **Ansible** (host), **Terraform** (site infrastructure in Kubernetes), **Kustomize** (application), and Bash scripts with a Makefile (operations) |
 | Security | UFW least-privilege rules, Pod Security "restricted", non-root read-only containers, default-deny network policies, no secrets in Git |

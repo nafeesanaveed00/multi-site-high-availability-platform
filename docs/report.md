@@ -1,7 +1,7 @@
 # Multi-Site, Fully Automated, Highly Available Platform: Project Report
 
 **Course:** System and Security Administration, Part 1
-**Student:** _[your name / ID]_  **Date:** _[submission date]_
+**Student:** Nafeesa Naveed (ID 70154461)  **Date:** 2 December 2026
 **Repository:** https://github.com/nafeesanaveed00/multi-site-high-availability-platform
 
 > Export: open this file in VS Code ("Markdown PDF" extension), or run

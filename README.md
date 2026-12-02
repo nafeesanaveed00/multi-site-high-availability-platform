@@ -75,7 +75,7 @@ VMware host (find the IP with `hostname -I`).
 | Path | Contents |
 |------|----------|
 | `application/` | Python web app (standard library only): `/`, `/about`, `/health`, `/api/info` |
-| `docker/Dockerfile` | Non-root, pinned container image `localhost/aegis-web:1.0.0` |
+| `docker/Dockerfile` | Non-root, pinned container image `localhost/aegis-web:1.0.1` |
 | `kubernetes/` | Kustomize base (Deployment, Service, PDB, NetworkPolicy, ServiceAccount) plus `overlays/site-a`, `overlays/site-b` |
 | `terraform/` | Kubernetes provider: per-site namespace (Pod Security restricted), quota, limits, default-deny policy (`modules/site`) |
 | `ansible/` | Host configuration: packages, site networks, UFW, K3s, image build/import, HAProxy, outage simulator, SSH hardening, plus `teardown.yml` |

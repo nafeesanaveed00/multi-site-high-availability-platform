@@ -13,7 +13,7 @@ kubeconfig_path: "{{ admin_home }}/.kube/aegis-k3s.yaml"   # dedicated file, nev
 
 # ---- Application image ----------------------------------------------------
 app_image: localhost/aegis-web
-app_version: 1.0.0
+app_version: 1.0.1
 
 # ---- Simulated sites ------------------------------------------------------
 sites:

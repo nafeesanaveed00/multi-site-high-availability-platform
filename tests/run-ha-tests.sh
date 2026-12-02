@@ -105,11 +105,12 @@ done
 
 # ---- T3: front end -------------------------------------------------------------
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$FRONTEND_URL/")
+css=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$FRONTEND_URL/static/style.css")
 info_json=$(curl -s --max-time 3 "$FRONTEND_URL/api/info" || true)
-if [[ $code == 200 ]] && jq -e .site_id <<<"$info_json" >/dev/null 2>&1; then
-  record T3 "Front end $FRONTEND_URL" PASS "GET / -> 200, /api/info -> $(jq -c '{site_id,pod}' <<<"$info_json")"
+if [[ $code == 200 && $css == 200 ]] && jq -e .site_id <<<"$info_json" >/dev/null 2>&1; then
+  record T3 "Front end $FRONTEND_URL" PASS "GET / -> 200, stylesheet -> 200, /api/info -> $(jq -c '{site_id,pod}' <<<"$info_json")"
 else
-  record T3 "Front end $FRONTEND_URL" FAIL "GET / -> $code"
+  record T3 "Front end $FRONTEND_URL" FAIL "GET / -> $code, /static/style.css -> $css"
 fi
 
 # ---- T4: which site is serving --------------------------------------------------
@@ -170,11 +171,11 @@ fi
 # ---- T9: site isolation (network policies) --------------------------------------
 probe() {  # namespace target-ip [port] -> exit 0 if the TCP connection succeeded
   local ns=$1 ip=$2 port=${3:-8080} name="isolation-probe-$RANDOM"
-  kubectl -n "$ns" run "$name" --quiet --rm -i --restart=Never --image=localhost/aegis-web:1.0.0 \
+  kubectl -n "$ns" run "$name" --quiet --rm -i --restart=Never --image=localhost/aegis-web:1.0.1 \
     --image-pull-policy=Never --pod-running-timeout=60s --overrides="$(cat <<JSON
 {"spec":{"automountServiceAccountToken":false,
  "securityContext":{"runAsNonRoot":true,"runAsUser":10001,"seccompProfile":{"type":"RuntimeDefault"}},
- "containers":[{"name":"$name","image":"localhost/aegis-web:1.0.0","imagePullPolicy":"Never",
+ "containers":[{"name":"$name","image":"localhost/aegis-web:1.0.1","imagePullPolicy":"Never",
   "command":["python3","-c","import socket,sys\ntry:\n  socket.create_connection(('$ip',$port),timeout=3); print('CONNECTED'); sys.exit(0)\nexcept Exception as e:\n  print('BLOCKED', e); sys.exit(1)"],
   "resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"cpu":"100m","memory":"48Mi"}},
   "securityContext":{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"capabilities":{"drop":["ALL"]}}}]}}

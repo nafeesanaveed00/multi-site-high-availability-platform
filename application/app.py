@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 APP_NAME = "Aegis Multi-Site HA Platform"
-APP_VERSION = os.environ.get("APP_VERSION", "1.0.0")
+APP_VERSION = os.environ.get("APP_VERSION", "1.0.1")
 SITE_ID = os.environ.get("SITE_ID", "site-local")
 SITE_NAME = os.environ.get("SITE_NAME", "Local Development")
 SITE_SUBNET = os.environ.get("SITE_SUBNET", "n/a")

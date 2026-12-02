@@ -34,7 +34,7 @@ What Ansible does, in order (`ansible/site.yml`):
 | `site_network` | `ha-site-a` / `ha-site-b` interfaces with the site addresses, persistent through `aegis-site-network.service` |
 | `firewall` | UFW: deny incoming by default; allow 8080/tcp from the VMware NAT subnet; allow the K3s pod/service networks |
 | `k3s` | K3s v1.37.2+k3s1 installed with the official installer (checksum-verified) and a hardened config; kubeconfig copied to `~/.kube/aegis-k3s.yaml` (mode 0600) |
-| `app_image` | `localhost/aegis-web:1.0.0` built with Docker and imported into K3s |
+| `app_image` | `localhost/aegis-web:1.0.1` built with Docker and imported into K3s |
 | `haproxy` | `haproxy/haproxy.cfg` validated (`haproxy -c`) and installed; service enabled |
 | `site_netctl` | outage simulator `/usr/local/sbin/aegis-site-netctl` plus a sudoers rule for exactly that one program |
 | `ssh_hardening` | SSH drop-in (no root login), applied only if an SSH server exists |

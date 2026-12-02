@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: localhost/aegis-web:1.0.0
+          image: localhost/aegis-web:1.0.1
           imagePullPolicy: Never              # image is built locally and imported into K3s
           ports:
             - name: http
