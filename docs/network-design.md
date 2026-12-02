@@ -93,7 +93,8 @@ Default: deny (incoming), allow (outgoing)
 Anywhere      ALLOW IN  10.42.0.0/16      # aegis-k3s-internal (pods -> API server, DNS)
 Anywhere      ALLOW IN  10.43.0.0/16      # aegis-k3s-internal (service network)
 ```
-UFW is never reset, so rules from other projects stay. The allowed LAN CIDR is detected from the
+UFW is never reset, so rules from other projects stay (on the lab VM, a `22/tcp` rule from the
+earlier SNA lab, from 192.168.20.0/24, was left in place). The allowed LAN CIDR is detected from the
 VM's default route, which means a different VMware NAT subnet is handled automatically.
 
 ## Simulated site network outage

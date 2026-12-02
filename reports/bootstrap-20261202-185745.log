@@ -1,0 +1,145 @@
+
+PLAY [Configure the Aegis platform host] ***************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [Check this is a supported Ubuntu host] ***********************************
+ok: [localhost] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [packages : Install required packages (versions come from the Ubuntu 26.04 archive)] ***
+ok: [localhost]
+
+TASK [site_network : Install site network script] ******************************
+ok: [localhost]
+
+TASK [site_network : Install site network systemd unit] ************************
+ok: [localhost]
+
+TASK [site_network : Enable and start site networks] ***************************
+ok: [localhost]
+
+TASK [site_network : Flush handlers so the interfaces exist before K3s and HAProxy] ***
+
+TASK [firewall : Default policy - deny incoming] *******************************
+ok: [localhost]
+
+TASK [firewall : Default policy - allow outgoing] ******************************
+ok: [localhost]
+
+TASK [firewall : Allow the front end (HAProxy) only from the local VMware NAT network] ***
+ok: [localhost]
+
+TASK [firewall : Allow K3s pod and service networks to reach host services (required by K3s)] ***
+ok: [localhost] => (item=10.42.0.0/16)
+ok: [localhost] => (item=10.43.0.0/16)
+
+TASK [firewall : Enable UFW with low logging] **********************************
+ok: [localhost]
+
+TASK [firewall : Read resulting firewall status (recorded in the bootstrap log)] ***
+ok: [localhost]
+
+TASK [firewall : Show firewall status] *****************************************
+ok: [localhost] => {
+    "ufw_status.stdout_lines": [
+        "Status: active",
+        "Logging: on (low)",
+        "Default: deny (incoming), allow (outgoing), deny (routed)",
+        "New profiles: skip",
+        "",
+        "To                         Action      From",
+        "--                         ------      ----",
+        "22/tcp                     ALLOW IN    192.168.20.0/24           ",
+        "8080/tcp                   ALLOW IN    192.168.40.0/24            # aegis-frontend",
+        "Anywhere                   ALLOW IN    10.42.0.0/16               # aegis-k3s-internal",
+        "Anywhere                   ALLOW IN    10.43.0.0/16               # aegis-k3s-internal"
+    ]
+}
+
+TASK [k3s : Create K3s config directory] ***************************************
+ok: [localhost]
+
+TASK [k3s : Create project directory for host-side helper files] ***************
+ok: [localhost]
+
+TASK [k3s : Write K3s configuration] *******************************************
+ok: [localhost]
+
+TASK [k3s : Check installed K3s version] ***************************************
+ok: [localhost]
+
+TASK [k3s : Download the official K3s install script] **************************
+skipping: [localhost]
+
+TASK [k3s : Install pinned K3s version (the script verifies the binary checksum)] ***
+skipping: [localhost]
+
+TASK [k3s : Restart K3s if its configuration changed on an existing install] ***
+skipping: [localhost]
+
+TASK [k3s : Ensure K3s is enabled and running] *********************************
+ok: [localhost]
+
+TASK [k3s : Wait for the node to become Ready] *********************************
+ok: [localhost]
+
+TASK [k3s : Create ~/.kube for the operator] ***********************************
+ok: [localhost]
+
+TASK [k3s : Give the operator a private copy of the kubeconfig (mode 0600)] ****
+ok: [localhost]
+
+TASK [app_image : Ensure Docker is running] ************************************
+ok: [localhost]
+
+TASK [app_image : Build application image] *************************************
+ok: [localhost]
+
+TASK [app_image : Read the built image ID] *************************************
+ok: [localhost]
+
+TASK [app_image : Read the image ID last imported into K3s] ********************
+ok: [localhost]
+
+TASK [app_image : Import image into K3s containerd (only when it changed)] *****
+changed: [localhost]
+
+TASK [app_image : Record the imported image ID] ********************************
+changed: [localhost]
+
+TASK [app_image : Remove dangling Docker build layers (disk space is limited)] ***
+ok: [localhost]
+
+TASK [haproxy : Back up the HAProxy config shipped by Ubuntu (once)] ***********
+ok: [localhost]
+
+TASK [haproxy : Install the front-end configuration (validated before it is written)] ***
+ok: [localhost]
+
+TASK [haproxy : Enable and start HAProxy] **************************************
+ok: [localhost]
+
+TASK [site_netctl : Install the site network outage simulator] *****************
+ok: [localhost]
+
+TASK [site_netctl : Allow the operator to run ONLY this helper via sudo without a password] ***
+ok: [localhost]
+
+TASK [ssh_hardening : Check for an OpenSSH server] *****************************
+ok: [localhost]
+
+TASK [ssh_hardening : Install SSH hardening drop-in] ***************************
+skipping: [localhost]
+
+TASK [ssh_hardening : Report SSH status] ***************************************
+ok: [localhost] => {
+    "msg": "No SSH server installed: nothing to harden, no remote login possible"
+}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=35   changed=2    unreachable=0    failed=0    skipped=4    rescued=0    ignored=0   
+

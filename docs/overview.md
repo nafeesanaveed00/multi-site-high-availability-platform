@@ -56,6 +56,6 @@ the Git repository instead of being configured by hand.
 | [troubleshooting.md](troubleshooting.md) | Problems met and how to fix them |
 | [limitations.md](limitations.md) | What the lab cannot prove, and future work |
 | [viva-questions.md](viva-questions.md) | Likely viva questions with answers |
-| [screenshot-checklist.md](screenshot-checklist.md) | Screenshots to capture for the report |
+| [screenshot-checklist.md](screenshot-checklist.md) | The 24 captured report figures and how to recapture them |
 | [report.md](report.md) | Report template ready for PDF/Word export |
 | [progress-log.md](progress-log.md) | Phase-by-phase build log |

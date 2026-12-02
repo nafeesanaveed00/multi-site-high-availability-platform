@@ -20,7 +20,9 @@ trap 'kubectl -n site-a scale deploy/aegis-web --replicas=$SITE_REPLICAS >/dev/n
 term() {   # term FILE "command"  -> runs command in bash, renders output
   local file=$1 cmd=$2
   info "terminal: $file  <- $cmd"
-  bash -c "source scripts/lib.sh >/dev/null; set +e; $cmd" 2>&1 | ./scripts/render-terminal.py --cmd "$cmd" --out "$OUT/$file"
+  # a failing command is shown with its real exit status instead of aborting the capture
+  bash -c "source scripts/lib.sh >/dev/null; set +e; $cmd; rc=\$?; (( rc )) && echo \"[exit status \$rc]\"; exit 0" 2>&1 \
+    | ./scripts/render-terminal.py --cmd "$cmd" --out "$OUT/$file"
 }
 browser() {  # browser FILE URL [height]
   local file=$1 url=$2 h=${3:-900}

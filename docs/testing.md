@@ -34,7 +34,13 @@ Step 8 (save timestamped output and a pass/fail report) is satisfied by every ru
 `reports/ha-test-<ts>.log`, `reports/ha-test-<ts>.md` and `reports/ha-traffic-<ts>.csv`.
 Site A is **always restored** on exit (bash `trap`), even if a test fails.
 
-## 3. Actual results (final run)
+## 3. Actual results
+
+Latest run, with the published app version 1.0.1 and right after a rebuild from code:
+[`reports/ha-test-20261202-190121.md`](../reports/ha-test-20261202-190121.md): **PASS, 10/10.** T5 3.1 s,
+T7 7.5 s, T8 5.1 s / 2.1 s, T10 95.79 % (longest gap 4.8 s). Rebuild from code took 23 s.
+
+### Detailed run (app 1.0.0)
 
 From [`reports/ha-test-20261202-183058.md`](../reports/ha-test-20261202-183058.md): **PASS, 10/10.**
 
@@ -57,7 +63,8 @@ From [`reports/ha-test-20261202-183058.md`](../reports/ha-test-20261202-183058.m
 |-----|----------------|-------------|-------------|------------------|-------------|--------|
 | 20261202-182534 (after rebuild) | inter 2s, check timeout 2s, connect 3s | 3.4 s | 7.7 s | 97.28 % | 8.2 s* | PASS |
 | 20261202-182741 | **tuned**: + fastinter 500ms, check/connect timeout 1s | 2.6 s | 5.1 s | 97.87 % | 4.9 s | PASS |
-| 20261202-183058 (final) | tuned | 2.5 s | 5.2 s | 98.91 % | 4.9 s | PASS |
+| 20261202-183058 | tuned | 2.5 s | 5.2 s | 98.91 % | 4.9 s | PASS |
+| 20261202-190121 (v1.0.1, after rebuild) | tuned | 3.1 s | 5.1 s | 95.79 % | 4.8 s | PASS |
 
 \* computed afterwards from that run's traffic CSV with the same formula.
 
@@ -87,7 +94,13 @@ passed 10/10 on the rebuilt platform.
   the configured host. **`changed=0 failed=0`**, so the host configuration is idempotent.
 
 ## 6. Validation report
-[`reports/validation-report.md`](../reports/validation-report.md): **30 PASS, 0 FAIL, 0 NOT RUN.**
+* Run with sudo available ([`reports/validation-20261202-183409.log`](../reports/validation-20261202-183409.log)): **30 PASS, 0 FAIL, 0 NOT RUN.**
+* Latest run as the normal user, after the temporary sudo access was removed
+  ([`reports/validation-report.md`](../reports/validation-report.md)): **28 PASS, 0 FAIL, 2 NOT RUN**.
+  The Docker build and UFW checks need root, so they are reported as NOT RUN and not assumed. The
+  v1.0.1 image build itself ran in `reports/bootstrap-20261202-185745.log`.
+
+
 It covers every check type requested: shell syntax, ShellCheck, Python compile and tests, Docker
 build, Kubernetes server-side validation and rollout status, Terraform fmt/init/validate/plan
 (no drift), Ansible syntax-check, HAProxy config validation, firewall/service status,
@@ -103,6 +116,7 @@ application health, front-end HTTP (localhost and LAN IP) and the HA suite.
 | Traffic timestamps went backwards by up to 0.8 s, which made the timing figures unreliable | timeline analysis of the traffic CSV | `date +%s%N` from Ubuntu 26.04's **uutils coreutils** mis-formats sub-second fields; replaced with bash `$EPOCHREALTIME`. Earlier runs were discarded. |
 | "Longest failure ~0.8 s" understated outages (it assumed 0.25 s per failed request, but a failure takes up to 2 s) | review of T10 | now measured as the largest gap between successful responses |
 | 8.2 s outage window during a network cut | measurement | HAProxy `fastinter 500ms`, check/connect timeout 1 s, which cut it to 4.9 s |
+| The web page showed without styling: `COPY --chmod=0644` also set 0644 on the `/app/static` directory, so the non-root app could not read `style.css` (HTTP 404) | real browser screenshot | permissions set with an explicit `RUN chmod` (directory 0755). Released as v1.0.1. T3 now also checks that the stylesheet returns 200. |
 
 ### Not executed
 * `scripts/teardown.sh --host` (full host teardown) was **not run** on the lab VM, because it would
