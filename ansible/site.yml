@@ -7,8 +7,8 @@
     - name: Check this is a supported Ubuntu host
       ansible.builtin.assert:
         that:
-          - ansible_distribution == "Ubuntu"
-          - ansible_memtotal_mb >= 3500
+          - ansible_facts["distribution"] == "Ubuntu"
+          - ansible_facts["memtotal_mb"] >= 3500
           - admin_user != "root"
         fail_msg: "Needs Ubuntu with >= 3.5 GB RAM, run as your normal user (not root)."
   roles:

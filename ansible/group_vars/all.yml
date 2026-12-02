@@ -32,4 +32,4 @@ sites:
 frontend_port: 8080
 # Network allowed to reach the front end: the VMware NAT network this VM sits on
 # (lets the Windows/VMware host's browser open the app). Detected automatically.
-frontend_allowed_cidr: "{{ ansible_default_ipv4.network }}/{{ ansible_default_ipv4.prefix }}"
+frontend_allowed_cidr: "{{ ansible_facts['default_ipv4']['network'] }}/{{ ansible_facts['default_ipv4']['prefix'] }}"

@@ -11,8 +11,10 @@ mkdir -p reports
 log="reports/bootstrap-$(date +%Y%m%d-%H%M%S).log"
 info "Running Ansible (log: $log). When asked for 'BECOME password', type your Ubuntu login password."
 cd ansible
+set +e   # keep going after a failure so the log is still cleaned and reported
 ANSIBLE_FORCE_COLOR=1 ansible-playbook site.yml -K "$@" 2>&1 | tee "../$log"
 rc=${PIPESTATUS[0]}
+set -e
 sed -i 's/\x1b\[[0-9;]*m//g' "../$log"   # strip colours from the saved log
 (( rc == 0 )) || die "Ansible failed (exit $rc). See $log and docs/troubleshooting.md."
 ok "Host configured. Next: ./scripts/deploy.sh"

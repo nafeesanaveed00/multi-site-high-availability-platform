@@ -13,3 +13,5 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+    # Ubuntu's unattended-upgrades often holds the dpkg lock for minutes after boot.
+    lock_timeout: 900
