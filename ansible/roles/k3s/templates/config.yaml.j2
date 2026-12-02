@@ -1,0 +1,13 @@
+# Managed by Ansible (role k3s)
+node-name: {{ k3s_node_name }}
+cluster-cidr: {{ k3s_pod_cidr }}
+service-cidr: {{ k3s_service_cidr }}
+write-kubeconfig-mode: "0600"
+secrets-encryption: true
+disable:
+  - traefik      # HAProxy is the front end; no ingress controller needed
+  - servicelb    # site endpoints use Service externalIPs on the site networks
+kube-apiserver-arg:
+  - "anonymous-auth=false"
+kubelet-arg:
+  - "max-pods=60"

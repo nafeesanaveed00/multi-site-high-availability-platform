@@ -1,0 +1,43 @@
+# Least-privilege host firewall. Existing unrelated UFW rules are left alone
+# (UFW is never reset). Nothing is opened for SSH, the Kubernetes API (6443),
+# the kubelet (10250) or the HAProxy stats page (loopback only).
+- name: Default policy - deny incoming
+  community.general.ufw:
+    direction: incoming
+    default: deny
+
+- name: Default policy - allow outgoing
+  community.general.ufw:
+    direction: outgoing
+    default: allow
+
+- name: Allow the front end (HAProxy) only from the local VMware NAT network
+  community.general.ufw:
+    rule: allow
+    src: "{{ frontend_allowed_cidr }}"
+    port: "{{ frontend_port | string }}"
+    proto: tcp
+    comment: aegis-frontend
+
+- name: Allow K3s pod and service networks to reach host services (required by K3s)
+  community.general.ufw:
+    rule: allow
+    src: "{{ item }}"
+    comment: aegis-k3s-internal
+  loop:
+    - "{{ k3s_pod_cidr }}"
+    - "{{ k3s_service_cidr }}"
+
+- name: Enable UFW with low logging
+  community.general.ufw:
+    state: enabled
+    logging: "low"
+
+- name: Read resulting firewall status (recorded in the bootstrap log)
+  ansible.builtin.command: ufw status verbose
+  register: ufw_status
+  changed_when: false
+
+- name: Show firewall status
+  ansible.builtin.debug:
+    var: ufw_status.stdout_lines

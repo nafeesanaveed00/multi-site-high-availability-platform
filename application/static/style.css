@@ -1,0 +1,25 @@
+:root { --site: #4b5563; --ink: #111827; --muted: #6b7280; --line: #e5e7eb; --bg: #f8fafc; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center;
+         padding: 1rem 2rem; background: #fff; border-bottom: 4px solid var(--site); }
+.brand { font-weight: 700; letter-spacing: .02em; }
+nav a { margin-left: 1.25rem; color: var(--ink); text-decoration: none; font-size: .95rem; }
+nav a:hover { color: var(--site); }
+main { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; }
+.hero { background: var(--site); color: #fff; border-radius: 14px; padding: 2.5rem 2rem; text-align: center; }
+.eyebrow { margin: 0; opacity: .85; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; }
+.site { margin: .4rem 0 0; font-size: 3rem; }
+.siteid { margin: .2rem 0 0; font-family: ui-monospace, monospace; opacity: .9; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.25rem; }
+.card h3 { margin: 0 0 .3rem; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.card p { margin: 0; font-family: ui-monospace, monospace; word-break: break-all; }
+.hint { color: var(--muted); margin-top: 1.5rem; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--line); }
+th { width: 30%; color: var(--muted); font-weight: 600; }
+code { background: #eef2f7; padding: .1rem .35rem; border-radius: 4px; }
+.foot { margin-top: 2rem; }
+.pill { display: inline-block; padding: .25rem .7rem; border-radius: 999px; background: var(--site); color: #fff; font-size: .8rem; }
+.pill.muted { background: #e5e7eb; color: var(--ink); }

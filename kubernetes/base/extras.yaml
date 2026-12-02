@@ -1,0 +1,44 @@
+# Dedicated, permission-less service account (no RBAC bindings, token not mounted).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aegis-web
+automountServiceAccountToken: false
+---
+# Keep at least one pod of the site running during voluntary disruptions
+# (node drains, rolling maintenance).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: aegis-web
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aegis-web
+---
+# Terraform installs a default-deny (ingress + egress) policy in each site
+# namespace. This policy opens only what the application needs: TCP 8080 in
+# from the host (HAProxy/kube-proxy traffic arrives from the node's addresses)
+# and from pods of the same site. Pods of the OTHER site are not allowed in,
+# which keeps the two sites isolated from each other. No egress is allowed:
+# the application needs no outbound connections, not even DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aegis-web-allow-http
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aegis-web
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}          # same namespace (= same site) only
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.42.0.0/16       # all other pod traffic (incl. the other site) is excluded
+      ports:
+        - protocol: TCP
+          port: 8080

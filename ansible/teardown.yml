@@ -1,0 +1,73 @@
+# Removes ONLY what site.yml created on the host. Called by
+# ./scripts/teardown.sh --host after an explicit confirmation.
+# Packages (haproxy, docker.io, ...) are left installed; unrelated UFW
+# rules, files and VMs are never touched.
+- name: Remove Aegis platform host configuration
+  hosts: platform
+  become: true
+  tasks:
+    - name: Uninstall K3s (removes the cluster and all its data)
+      ansible.builtin.command: /usr/local/bin/k3s-uninstall.sh
+      args:
+        removes: /usr/local/bin/k3s-uninstall.sh
+
+    - name: Remove project kubeconfig
+      ansible.builtin.file:
+        path: "{{ kubeconfig_path }}"
+        state: absent
+
+    - name: Stop HAProxy
+      ansible.builtin.systemd_service:
+        name: haproxy
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Restore the HAProxy config Ubuntu shipped (backup taken at install time)
+      ansible.builtin.copy:
+        src: /etc/haproxy/haproxy.cfg.aegis-orig
+        dest: /etc/haproxy/haproxy.cfg
+        remote_src: true
+        mode: "0644"
+      failed_when: false
+
+    - name: Restore any simulated site network cut
+      ansible.builtin.command: /usr/local/sbin/aegis-site-netctl restore-all
+      args:
+        removes: /usr/local/sbin/aegis-site-netctl
+      changed_when: true
+
+    - name: Stop and disable the site network service
+      ansible.builtin.systemd_service:
+        name: aegis-site-network
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Remove project files from the host
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/aegis-site-network.service
+        - /usr/local/sbin/aegis-site-net
+        - /usr/local/sbin/aegis-site-netctl
+        - /etc/sudoers.d/aegis-site-netctl
+        - /etc/ssh/sshd_config.d/50-aegis-hardening.conf
+        - /usr/local/lib/aegis
+
+    - name: Remove project UFW rules (matched by their exact definitions)
+      community.general.ufw:
+        rule: allow
+        src: "{{ item.src }}"
+        port: "{{ item.port | default(omit) }}"
+        proto: "{{ item.proto | default(omit) }}"
+        delete: true
+      loop:
+        - { src: "{{ frontend_allowed_cidr }}", port: "{{ frontend_port }}", proto: tcp }
+        - { src: "{{ k3s_pod_cidr }}" }
+        - { src: "{{ k3s_service_cidr }}" }
+
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true

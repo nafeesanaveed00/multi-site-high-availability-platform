@@ -1,0 +1,15 @@
+# Managed by Ansible (role site_network)
+[Unit]
+Description=Aegis simulated site networks (Site A / Site B)
+After=network-online.target
+Wants=network-online.target
+Before=k3s.service haproxy.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/aegis-site-net up
+ExecStop=/usr/local/sbin/aegis-site-net down
+
+[Install]
+WantedBy=multi-user.target

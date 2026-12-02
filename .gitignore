@@ -1,0 +1,34 @@
+# Secrets / local config - never commit
+.env
+*.env
+!.env.example
+*.pem
+*.key
+id_rsa*
+*kubeconfig*
+k3s.yaml
+aegis-k3s.yaml
+
+# Terraform local state (contains cluster details) and plugin cache
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+# (terraform/.terraform.lock.hcl IS committed: it pins provider checksums)
+
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output
+*.tar
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

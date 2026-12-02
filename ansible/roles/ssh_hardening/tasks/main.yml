@@ -1,0 +1,26 @@
+# Applied only if an SSH server is installed (this lab VM does not need one).
+# Password authentication is NOT changed, to avoid locking anyone out.
+- name: Check for an OpenSSH server
+  ansible.builtin.stat:
+    path: /usr/sbin/sshd
+  register: sshd_bin
+
+- name: Install SSH hardening drop-in
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/50-aegis-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible (role ssh_hardening)
+      PermitRootLogin no
+      MaxAuthTries 3
+      X11Forwarding no
+      AllowAgentForwarding no
+    validate: /usr/sbin/sshd -t -f %s
+  when: sshd_bin.stat.exists
+  notify: Reload ssh
+
+- name: Report SSH status
+  ansible.builtin.debug:
+    msg: "{{ 'SSH hardening drop-in applied' if sshd_bin.stat.exists else 'No SSH server installed: nothing to harden, no remote login possible' }}"

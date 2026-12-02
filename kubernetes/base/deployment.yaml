@@ -1,0 +1,87 @@
+# Site-agnostic web application Deployment. Each site overlay sets the
+# namespace and the SITE_* environment values.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegis-web
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aegis-web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aegis-web
+    spec:
+      serviceAccountName: aegis-web
+      automountServiceAccountToken: false     # the app never talks to the Kubernetes API
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: localhost/aegis-web:1.0.0
+          imagePullPolicy: Never              # image is built locally and imported into K3s
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SITE_ID
+              value: unset
+            - name: SITE_NAME
+              value: unset
+            - name: SITE_SUBNET
+              value: unset
+            - name: SITE_ENDPOINT
+              value: unset
+            - name: SITE_COLOR
+              value: "#4b5563"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 96Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities:
+              drop: ["ALL"]

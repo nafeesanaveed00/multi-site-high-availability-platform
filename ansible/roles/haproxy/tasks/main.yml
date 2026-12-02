@@ -1,0 +1,20 @@
+- name: Back up the HAProxy config shipped by Ubuntu (once)
+  ansible.builtin.command: cp -p /etc/haproxy/haproxy.cfg /etc/haproxy/haproxy.cfg.aegis-orig
+  args:
+    creates: /etc/haproxy/haproxy.cfg.aegis-orig
+
+- name: Install the front-end configuration (validated before it is written)
+  ansible.builtin.copy:
+    src: "{{ project_dir }}/haproxy/haproxy.cfg"
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: haproxy
+    mode: "0640"
+    validate: haproxy -c -f %s
+  notify: Reload haproxy
+
+- name: Enable and start HAProxy
+  ansible.builtin.systemd_service:
+    name: haproxy
+    enabled: true
+    state: started

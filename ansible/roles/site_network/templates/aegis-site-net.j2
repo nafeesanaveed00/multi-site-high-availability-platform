@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Managed by Ansible (role site_network). Creates the logical site networks:
+# one Linux "dummy" interface per simulated site, carrying the site gateway
+# address and the site endpoint address that HAProxy health-checks.
+set -euo pipefail
+action="${1:-up}"
+{% for s in sites %}
+if [[ "$action" == "up" ]]; then
+  ip link show {{ s.iface }} >/dev/null 2>&1 || ip link add {{ s.iface }} type dummy
+  ip addr replace {{ s.gateway }} dev {{ s.iface }}
+  ip addr replace {{ s.endpoint }} dev {{ s.iface }}
+  ip link set {{ s.iface }} up
+else
+  ip link del {{ s.iface }} 2>/dev/null || true
+fi
+{% endfor %}

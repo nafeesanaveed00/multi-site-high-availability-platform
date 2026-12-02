@@ -1,0 +1,18 @@
+- name: Install the site network outage simulator
+  ansible.builtin.template:
+    src: aegis-site-netctl.j2
+    dest: /usr/local/sbin/aegis-site-netctl
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Allow the operator to run ONLY this helper via sudo without a password
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/aegis-site-netctl
+    owner: root
+    group: root
+    mode: "0440"
+    content: |
+      # Managed by Ansible (role site_netctl): failover demo helper only.
+      {{ admin_user }} ALL=(root) NOPASSWD: /usr/local/sbin/aegis-site-netctl
+    validate: visudo -cf %s

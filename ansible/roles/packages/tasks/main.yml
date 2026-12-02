@@ -1,0 +1,15 @@
+- name: Install required packages (versions come from the Ubuntu 26.04 archive)
+  ansible.builtin.apt:
+    name:
+      - haproxy
+      - docker.io
+      - docker-buildx
+      - iptables
+      - ufw
+      - curl
+      - jq
+      - shellcheck
+      - gh
+    state: present
+    update_cache: true
+    cache_valid_time: 3600

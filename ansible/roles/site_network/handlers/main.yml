@@ -1,0 +1,5 @@
+- name: Restart site network
+  ansible.builtin.systemd_service:
+    name: aegis-site-network
+    state: restarted
+    daemon_reload: true

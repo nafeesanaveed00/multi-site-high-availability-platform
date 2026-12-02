@@ -1,0 +1,22 @@
+# Host configuration for the Aegis multi-site HA platform.
+# Run with:  ./scripts/bootstrap-host.sh   (asks once for your sudo password)
+- name: Configure the Aegis platform host
+  hosts: platform
+  become: true
+  pre_tasks:
+    - name: Check this is a supported Ubuntu host
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_memtotal_mb >= 3500
+          - admin_user != "root"
+        fail_msg: "Needs Ubuntu with >= 3.5 GB RAM, run as your normal user (not root)."
+  roles:
+    - packages
+    - site_network
+    - firewall
+    - k3s
+    - app_image
+    - haproxy
+    - site_netctl
+    - ssh_hardening

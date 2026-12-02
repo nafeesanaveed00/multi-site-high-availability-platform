@@ -1,0 +1,35 @@
+# ---- Project --------------------------------------------------------------
+project_dir: "{{ playbook_dir | dirname }}"
+# Unprivileged operator who runs kubectl/terraform/tests (the user who started Ansible).
+admin_user: "{{ lookup('ansible.builtin.env', 'USER') }}"
+admin_home: "{{ lookup('ansible.builtin.env', 'HOME') }}"
+
+# ---- K3s ------------------------------------------------------------------
+k3s_version: v1.37.2+k3s1           # pinned (stable channel on 2026-12-02)
+k3s_node_name: aegis-node1
+k3s_pod_cidr: 10.42.0.0/16
+k3s_service_cidr: 10.43.0.0/16
+kubeconfig_path: "{{ admin_home }}/.kube/aegis-k3s.yaml"   # dedicated file, never overwrites ~/.kube/config
+
+# ---- Application image ----------------------------------------------------
+app_image: localhost/aegis-web
+app_version: 1.0.0
+
+# ---- Simulated sites ------------------------------------------------------
+sites:
+  - id: site-a
+    iface: ha-site-a
+    gateway: 172.16.10.1/24
+    endpoint: 172.16.10.10/24
+    subnet: 172.16.10.0/24
+  - id: site-b
+    iface: ha-site-b
+    gateway: 172.16.20.1/24
+    endpoint: 172.16.20.10/24
+    subnet: 172.16.20.0/24
+
+# ---- Front end / firewall -------------------------------------------------
+frontend_port: 8080
+# Network allowed to reach the front end: the VMware NAT network this VM sits on
+# (lets the Windows/VMware host's browser open the app). Detected automatically.
+frontend_allowed_cidr: "{{ ansible_default_ipv4.network }}/{{ ansible_default_ipv4.prefix }}"

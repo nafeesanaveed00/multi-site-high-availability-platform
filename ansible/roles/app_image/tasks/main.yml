@@ -1,0 +1,52 @@
+# Builds the application container image with Docker and imports it into the
+# K3s containerd image store (manifests use imagePullPolicy: Never).
+# The operator is deliberately NOT added to the docker group (that would be
+# root-equivalent); rebuilding the image goes through this role with sudo.
+- name: Ensure Docker is running
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Build application image
+  ansible.builtin.command:
+    argv: [docker, build, --pull, -f, docker/Dockerfile,
+           --build-arg, "APP_VERSION={{ app_version }}",
+           -t, "{{ app_image }}:{{ app_version }}", .]
+    chdir: "{{ project_dir }}"
+  # A rebuild with an unchanged result is not a change; real changes are
+  # reported by the import step below (it compares image IDs).
+  changed_when: false
+
+- name: Read the built image ID
+  ansible.builtin.command: docker image inspect --format {{ '{{.Id}}' }} {{ app_image }}:{{ app_version }}
+  register: docker_image_id
+  changed_when: false
+
+- name: Read the image ID last imported into K3s
+  ansible.builtin.slurp:
+    src: /usr/local/lib/aegis/imported-image-id
+  register: imported_id
+  failed_when: false
+
+- name: Import image into K3s containerd (only when it changed)
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    docker save --platform linux/amd64 {{ app_image }}:{{ app_version }}
+    | /usr/local/bin/k3s ctr -n k8s.io images import -
+  args:
+    executable: /bin/bash
+  when: (imported_id.content | default('') | b64decode | trim) != docker_image_id.stdout
+  changed_when: true
+
+- name: Record the imported image ID
+  ansible.builtin.copy:
+    dest: /usr/local/lib/aegis/imported-image-id
+    content: "{{ docker_image_id.stdout }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Remove dangling Docker build layers (disk space is limited)
+  ansible.builtin.command: docker image prune -f
+  changed_when: false

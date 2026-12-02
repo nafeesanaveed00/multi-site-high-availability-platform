@@ -1,0 +1,16 @@
+# Site entry point. The overlay adds the site's externalIP (its address on the
+# site's logical network, e.g. 172.16.10.10). kube-proxy forwards traffic sent
+# to that address on port 80 to the healthy (Ready) pods of this site only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegis-web
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: aegis-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

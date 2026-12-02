@@ -1,0 +1,27 @@
+- name: Install site network script
+  ansible.builtin.template:
+    src: aegis-site-net.j2
+    dest: /usr/local/sbin/aegis-site-net
+    owner: root
+    group: root
+    mode: "0750"
+  notify: Restart site network
+
+- name: Install site network systemd unit
+  ansible.builtin.template:
+    src: aegis-site-network.service.j2
+    dest: /etc/systemd/system/aegis-site-network.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart site network
+
+- name: Enable and start site networks
+  ansible.builtin.systemd_service:
+    name: aegis-site-network
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Flush handlers so the interfaces exist before K3s and HAProxy
+  ansible.builtin.meta: flush_handlers
