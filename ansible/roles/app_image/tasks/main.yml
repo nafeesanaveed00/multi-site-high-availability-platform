@@ -10,7 +10,9 @@
 
 - name: Build application image
   ansible.builtin.command:
-    argv: [docker, build, --pull, -f, docker/Dockerfile,
+    # --provenance/--sbom=false: BuildKit attestations embed timestamps, which would
+    # give every build a new image ID and make this role non-idempotent.
+    argv: [docker, build, --pull, --provenance=false, --sbom=false, -f, docker/Dockerfile,
            --build-arg, "APP_VERSION={{ app_version }}",
            -t, "{{ app_image }}:{{ app_version }}", .]
     chdir: "{{ project_dir }}"

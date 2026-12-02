@@ -1,0 +1,29 @@
+%% What happens when Site A fails and recovers
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant H as HAProxy :8080
+  participant A as Site A 172.16.10.10
+  participant B as Site B 172.16.20.10
+  loop every 2 s
+    H->>A: GET /health
+    A-->>H: 200 OK
+    H->>B: GET /health
+    B-->>H: 200 OK
+  end
+  U->>H: GET /
+  H->>A: forward (primary)
+  A-->>U: page "Site A"
+  Note over A: Site A fails (pods scaled to 0<br/>or site network cut)
+  H->>A: GET /health
+  A--xH: refused / timeout (1st failure)
+  H->>A: GET /health
+  A--xH: failure 2 -> Site A marked DOWN
+  U->>H: GET /
+  H->>B: forward to backup
+  B-->>U: page "Site B"
+  Note over A: Site A restored
+  H->>A: GET /health (success 1, success 2) -> UP
+  U->>H: GET /
+  H->>A: automatic failback to primary
+  A-->>U: page "Site A"

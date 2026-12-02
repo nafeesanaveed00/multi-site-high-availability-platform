@@ -5,7 +5,7 @@
 #   3. waits until both sites are healthy and HAProxy sees them UP
 # Idempotent: running it again converges to the same state.
 source "$(dirname "$0")/lib.sh"
-cd "$PROJECT_DIR"
+cd "$PROJECT_DIR" || exit 1
 need terraform; need kubectl; need_cluster
 
 info "Terraform: site infrastructure layer"

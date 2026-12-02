@@ -15,3 +15,8 @@
     cache_valid_time: 3600
     # Ubuntu's unattended-upgrades often holds the dpkg lock for minutes after boot.
     lock_timeout: 900
+  # Retry short network/DNS glitches of the VMware NAT network.
+  register: apt_result
+  retries: 3
+  delay: 20
+  until: apt_result is succeeded

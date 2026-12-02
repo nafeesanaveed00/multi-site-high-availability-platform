@@ -2,7 +2,7 @@
 # Demonstrates "rebuilt entirely from code": deletes both sites, deploys them
 # again from the repository and re-runs the HA test suite.
 source "$(dirname "$0")/lib.sh"
-cd "$PROJECT_DIR"
+cd "$PROJECT_DIR" || exit 1
 confirm "This deletes and re-creates both sites (short outage)."
 start=$SECONDS
 ASSUME_YES=1 ./scripts/teardown.sh

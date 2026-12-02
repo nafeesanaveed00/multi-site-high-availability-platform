@@ -1,0 +1,39 @@
+%% Aegis multi-site HA platform - logical architecture (as implemented)
+flowchart TB
+  user["User browser<br/>(VMware host or VM)"]
+  subgraph vm["Ubuntu 26.04 VMware VM - single physical failure domain"]
+    direction TB
+    ufw{{"UFW firewall<br/>8080/tcp allowed from 192.168.40.0/24 only"}}
+    haproxy["HAProxy front end :8080<br/>health check GET /health every 2 s<br/>site-a = primary, site-b = backup"]
+    stats["HAProxy stats<br/>127.0.0.1:8404 (loopback only)"]
+    subgraph k3s["K3s v1.37.2 single-node cluster"]
+      direction LR
+      subgraph sa["Site A - namespace site-a<br/>subnet 172.16.10.0/24"]
+        sva["Service aegis-web<br/>externalIP 172.16.10.10:80"]
+        pa1["Pod aegis-web"]
+        pa2["Pod aegis-web"]
+        sva --> pa1 & pa2
+      end
+      subgraph sb["Site B - namespace site-b<br/>subnet 172.16.20.0/24"]
+        svb["Service aegis-web<br/>externalIP 172.16.20.10:80"]
+        pb1["Pod aegis-web"]
+        pb2["Pod aegis-web"]
+        svb --> pb1 & pb2
+      end
+    end
+    haproxy -- "active" --> sva
+    haproxy -. "backup (only if Site A is DOWN)" .-> svb
+    haproxy --- stats
+  end
+  user --> ufw --> haproxy
+
+  subgraph code["Git repository - everything built from code"]
+    ans["Ansible<br/>host: packages, site networks,<br/>UFW, K3s, image, HAProxy"]
+    tf["Terraform (kubernetes provider)<br/>site namespaces, quotas,<br/>limits, default-deny policies"]
+    kz["Kustomize<br/>application per site"]
+    tests["tests/run-ha-tests.sh<br/>failover + failback evidence"]
+  end
+  ans -.-> vm
+  tf -.-> k3s
+  kz -.-> k3s
+  tests -.-> haproxy

@@ -1,0 +1,26 @@
+%% Aegis network design (addresses as implemented)
+flowchart LR
+  host["VMware host<br/>(Windows/Linux)"]
+  nat["VMware NAT network VMnet8<br/>192.168.40.0/24<br/>gateway/DNS 192.168.40.2"]
+  subgraph vm["Ubuntu VM"]
+    ens33["ens33<br/>192.168.40.128/24 (DHCP)"]
+    hap["HAProxy<br/>*:8080 front end<br/>127.0.0.1:8404 stats"]
+    subgraph siteA["ha-site-a (dummy iface) - Site A 172.16.10.0/24"]
+      gwa["gateway 172.16.10.1"]
+      epa["site endpoint 172.16.10.10:80"]
+    end
+    subgraph siteB["ha-site-b (dummy iface) - Site B 172.16.20.0/24"]
+      gwb["gateway 172.16.20.1"]
+      epb["site endpoint 172.16.20.10:80"]
+    end
+    subgraph cluster["K3s internal networks"]
+      pods["Pod CIDR 10.42.0.0/16 (flannel, cni0 10.42.0.1)"]
+      svcs["Service CIDR 10.43.0.0/16"]
+      api["API server :6443 (blocked by UFW from outside)"]
+    end
+  end
+  host --- nat --- ens33 --> hap
+  hap -->|"health check + traffic"| epa
+  hap -.->|"backup"| epb
+  epa -->|"kube-proxy DNAT"| pods
+  epb -->|"kube-proxy DNAT"| pods

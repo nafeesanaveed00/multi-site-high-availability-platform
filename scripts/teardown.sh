@@ -5,7 +5,7 @@
 #                                    (asks for your sudo password)
 # Set ASSUME_YES=1 to skip the prompt (used by rebuild.sh).
 source "$(dirname "$0")/lib.sh"
-cd "$PROJECT_DIR"
+cd "$PROJECT_DIR" || exit 1
 
 host=0; [[ "${1:-}" == --host ]] && host=1
 if (( host )); then

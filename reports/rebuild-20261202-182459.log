@@ -1,0 +1,76 @@
+[2026-12-02 18:25:00] Removing application from site-a
+serviceaccount "aegis-web" deleted from site-a namespace
+service "aegis-web" deleted from site-a namespace
+deployment.apps "aegis-web" deleted from site-a namespace
+poddisruptionbudget.policy "aegis-web" deleted from site-a namespace
+networkpolicy.networking.k8s.io "aegis-web-allow-http" deleted from site-a namespace
+[2026-12-02 18:25:00] Removing application from site-b
+serviceaccount "aegis-web" deleted from site-b namespace
+service "aegis-web" deleted from site-b namespace
+deployment.apps "aegis-web" deleted from site-b namespace
+poddisruptionbudget.policy "aegis-web" deleted from site-b namespace
+networkpolicy.networking.k8s.io "aegis-web-allow-http" deleted from site-b namespace
+[2026-12-02 18:25:00] Terraform destroy (site namespaces, quotas, policies)
+module.site["site-a"].kubernetes_namespace_v1.site: Destruction complete after 6s
+
+Destroy complete! Resources: 8 destroyed.
+[2026-12-02 18:25:11] OK   Teardown complete.
+[2026-12-02 18:25:11] Terraform: site infrastructure layer
+site_endpoints = {
+  "site-a" = "172.16.10.10:80"
+  "site-b" = "172.16.20.10:80"
+}
+site_namespaces = {
+  "site-a" = "site-a"
+  "site-b" = "site-b"
+}
+[2026-12-02 18:25:14] Kustomize: deploying application to site-a
+serviceaccount/aegis-web created
+Warning: spec.externalIPs is deprecated and may no longer be implemented in some clusters
+service/aegis-web created
+deployment.apps/aegis-web created
+poddisruptionbudget.policy/aegis-web created
+networkpolicy.networking.k8s.io/aegis-web-allow-http created
+[2026-12-02 18:25:15] Kustomize: deploying application to site-b
+serviceaccount/aegis-web created
+Warning: spec.externalIPs is deprecated and may no longer be implemented in some clusters
+service/aegis-web created
+deployment.apps/aegis-web created
+poddisruptionbudget.policy/aegis-web created
+networkpolicy.networking.k8s.io/aegis-web-allow-http created
+Waiting for deployment "aegis-web" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "aegis-web" rollout to finish: 1 of 2 updated replicas are available...
+deployment "aegis-web" successfully rolled out
+deployment "aegis-web" successfully rolled out
+[2026-12-02 18:25:32] Waiting for HAProxy health checks to see both sites UP
+[2026-12-02 18:25:34] OK   site-a is UP in HAProxy
+[2026-12-02 18:25:34] OK   site-b is UP in HAProxy
+[2026-12-02 18:25:34] OK   Deployment complete. Open http://127.0.0.1:8080 (or http://<VM-IP>:8080 from the VMware host).
+[2026-12-02 18:25:34] OK   Rebuild from code took 34 s
+[2026-12-02 18:25:34] === Aegis HA test suite - 20261202-182534 ===
+[2026-12-02 18:25:34] Host: nafeesa-VMware-Virtual-Platform  Kubernetes: v1.37.2+k3s1  Front end: http://127.0.0.1:8080
+[2026-12-02 18:25:34] Pre-flight: making sure both sites start healthy
+[2026-12-02 18:25:35] OK   [T1] site-a endpoint http://172.16.10.10/health - HTTP 200, status=ok, answered by site-a
+[2026-12-02 18:25:35] OK   [T2] site-b endpoint http://172.16.20.10/health - HTTP 200, status=ok, answered by site-b
+[2026-12-02 18:25:35] OK   [T3] Front end http://127.0.0.1:8080 - GET / -> 200, /api/info -> {"site_id":"site-a","pod":"aegis-web-5f4894b7c-ztx5m"}
+[2026-12-02 18:25:35] OK   [T4] Normal operation: primary serves - served by site-a; HAProxy: site-a=UP, site-b=UP
+[2026-12-02 18:25:35] Simulating Site A WORKLOAD failure (scale site-a/aegis-web to 0)
+deployment.apps/aegis-web scaled
+[2026-12-02 18:25:39] OK   [T5] Proxy detects Site A failure and fails over - front end switched to site-b in 3.4s; HAProxy site-a=DOWN
+[2026-12-02 18:25:39] OK   [T6] App reachable during outage, identifies Site B - GET / -> 200, page shows 'Site B', X-Site-Id=site-b
+[2026-12-02 18:25:39] Restoring Site A workload (scale to 2)
+deployment.apps/aegis-web scaled
+[2026-12-02 18:25:54] OK   [T7] Site A recovery and automatic failback - front end back on site-a 15.1s after restore (includes pod start-up)
+[2026-12-02 18:25:54] Simulating Site A NETWORK outage (drop all traffic to 172.16.10.0/24; pods keep running)
+site-a network CUT (traffic to 172.16.10.0/24 is dropped)
+site-a network RESTORED
+[2026-12-02 18:26:06] OK   [T8] Site A network outage failover/failback - failover 7.7s (Site A pods still running: 2), failback 3.8s after link restore
+[2026-12-02 18:26:33] probe default -> kube-dns 10.43.0.10:53 (control): CONNECTED
+[2026-12-02 18:26:33] probe site-b -> 10.42.0.36:8080: BLOCKED [Errno 111] Connection refused
+[2026-12-02 18:26:33] probe default -> 10.42.0.36:8080: BLOCKED [Errno 111] Connection refused
+[2026-12-02 18:26:33] OK   [T9] Site isolation (network policies) - host->site-a pod allowed; site-b pod->site-a pod BLOCKED; other-namespace pod->site-a BLOCKED; control probe->kube-dns CONNECTED
+[2026-12-02 18:26:33] traffic generator ran for the whole test
+[traffic] generator stopped (signal/exit)
+[2026-12-02 18:26:33] OK   [T10] Continuous user traffic during failover/failback - 147 requests: 143 OK (97.28%), 4 failed (longest failure run: 3 requests ~ 0.8s); served by site-a=88, site-b=55
+[2026-12-02 18:26:34] === PASS: 10 passed, 0 failed, 0 not run ===
+[2026-12-02 18:26:34] Report: reports/ha-test-20261202-182534.md

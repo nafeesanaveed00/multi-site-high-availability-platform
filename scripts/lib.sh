@@ -3,6 +3,7 @@
 # shellcheck disable=SC2034  # variables are used by the scripts that source this file
 
 set -euo pipefail
+export LC_NUMERIC=C   # "." as decimal separator for $EPOCHREALTIME and awk
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export KUBECONFIG="${KUBECONFIG_AEGIS:-$HOME/.kube/aegis-k3s.yaml}"

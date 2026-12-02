@@ -29,4 +29,4 @@ else
   sudo -n /usr/local/sbin/aegis-site-netctl "$([[ $action == fail ]] && echo cut || echo restore)" "$site" \
     || die "network mode needs the helper installed by ./scripts/bootstrap-host.sh"
 fi
-ok "$site $action ($mode) done. HAProxy needs ~4-6 s to react; watch with ./scripts/status.sh"
+ok "$site $action ($mode) done. HAProxy needs ~3-5 s to react; watch with ./scripts/status.sh"

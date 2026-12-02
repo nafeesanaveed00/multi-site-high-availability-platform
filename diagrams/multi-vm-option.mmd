@@ -1,0 +1,19 @@
+%% OPTIONAL design (NOT implemented here - needs ~6 VMs / 12+ GB RAM):
+%% real per-site clusters and redundant proxies.
+flowchart TB
+  vip["VRRP virtual IP (Keepalived)"]
+  subgraph A["Site A - VMnet2 172.16.10.0/24"]
+    lba["lb-a HAProxy + Keepalived MASTER"]
+    ka["k3s-a (own cluster)"]
+  end
+  subgraph B["Site B - VMnet3 172.16.20.0/24"]
+    lbb["lb-b HAProxy + Keepalived BACKUP"]
+    kb["k3s-b (own cluster)"]
+  end
+  r["router VM (inter-site routing, tc netem WAN latency)"]
+  vip --> lba & lbb
+  lba --> ka
+  lba -.-> kb
+  lbb --> kb
+  lbb -.-> ka
+  A --- r --- B

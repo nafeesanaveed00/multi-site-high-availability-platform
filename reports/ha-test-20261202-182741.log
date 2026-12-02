@@ -1,0 +1,27 @@
+[2026-12-02 18:27:41] === Aegis HA test suite - 20261202-182741 ===
+[2026-12-02 18:27:42] Host: nafeesa-VMware-Virtual-Platform  Kubernetes: v1.37.2+k3s1  Front end: http://127.0.0.1:8080
+[2026-12-02 18:27:42] Pre-flight: making sure both sites start healthy
+[2026-12-02 18:27:42] OK   [T1] site-a endpoint http://172.16.10.10/health - HTTP 200, status=ok, answered by site-a
+[2026-12-02 18:27:42] OK   [T2] site-b endpoint http://172.16.20.10/health - HTTP 200, status=ok, answered by site-b
+[2026-12-02 18:27:42] OK   [T3] Front end http://127.0.0.1:8080 - GET / -> 200, /api/info -> {"site_id":"site-a","pod":"aegis-web-5f4894b7c-bq2v7"}
+[2026-12-02 18:27:42] OK   [T4] Normal operation: primary serves - served by site-a; HAProxy: site-a=UP, site-b=UP
+[2026-12-02 18:27:42] Simulating Site A WORKLOAD failure (scale site-a/aegis-web to 0)
+deployment.apps/aegis-web scaled
+[2026-12-02 18:27:45] OK   [T5] Proxy detects Site A failure and fails over - front end switched to site-b in 2.6s; HAProxy site-a=DOWN
+[2026-12-02 18:27:45] OK   [T6] App reachable during outage, identifies Site B - GET / -> 200, page shows 'Site B', X-Site-Id=site-b
+[2026-12-02 18:27:45] Restoring Site A workload (scale to 2)
+deployment.apps/aegis-web scaled
+[2026-12-02 18:28:00] OK   [T7] Site A recovery and automatic failback - front end back on site-a 14.3s after restore (includes pod start-up)
+[2026-12-02 18:28:00] Simulating Site A NETWORK outage (drop all traffic to 172.16.10.0/24; pods keep running)
+site-a network CUT (traffic to 172.16.10.0/24 is dropped)
+site-a network RESTORED
+[2026-12-02 18:28:07] OK   [T8] Site A network outage failover/failback - failover 5.1s (Site A pods still running: 2), failback 1.6s after link restore
+[2026-12-02 18:28:35] probe default -> kube-dns 10.43.0.10:53 (control): CONNECTED
+[2026-12-02 18:28:35] probe site-b -> 10.42.0.41:8080: BLOCKED [Errno 111] Connection refused
+[2026-12-02 18:28:35] probe default -> 10.42.0.41:8080: BLOCKED [Errno 111] Connection refused
+[2026-12-02 18:28:35] OK   [T9] Site isolation (network policies) - host->site-a pod allowed; site-b pod->site-a pod BLOCKED; other-namespace pod->site-a BLOCKED; control probe->kube-dns CONNECTED
+[2026-12-02 18:28:35] traffic generator ran for the whole test
+[traffic] generator stopped (signal/exit)
+[2026-12-02 18:28:35] OK   [T10] Continuous user traffic during failover/failback - 141 requests (one every ~0.25 s, 2 s client timeout): 138 OK (97.87%), 3 failed; longest gap between successful responses 4.9s; served by site-a=92, site-b=46
+[2026-12-02 18:28:35] === PASS: 10 passed, 0 failed, 0 not run ===
+[2026-12-02 18:28:35] Report: reports/ha-test-20261202-182741.md

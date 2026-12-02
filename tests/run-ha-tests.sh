@@ -14,7 +14,7 @@
 
 # shellcheck source=../scripts/lib.sh
 source "$(dirname "$0")/../scripts/lib.sh"
-cd "$PROJECT_DIR"
+cd "$PROJECT_DIR" || exit 1
 need kubectl; need curl; need jq
 
 STAMP=$(date +%Y%m%d-%H%M%S)
@@ -52,12 +52,17 @@ trap restore_everything EXIT
 
 # A simulated user requesting the front end 4 times per second for the whole test.
 start_traffic() {
-  echo "epoch_ms,http_code,site" > "$TRAFFIC"
+  # Timestamps come from bash's $EPOCHREALTIME, not `date +%N`: Ubuntu 26.04's
+  # uutils `date` mis-formats sub-second fields (see docs/troubleshooting.md).
+  echo "epoch_s,http_code,site" > "$TRAFFIC"
   (
+    # The generator must never stop because one request fails: disable errexit here.
+    set +e +o pipefail
+    trap 'echo "[traffic] generator stopped (signal/exit)" >&2' EXIT
     while true; do
       out=$(curl -s -o /dev/null -D - --max-time 2 -w '%{http_code}' "$FRONTEND_URL/health" 2>/dev/null | tr -d '\r' \
             | awk -F': ' 'tolower($1)=="x-site-id"{s=$2} /^[0-9][0-9][0-9]$/{c=$0} END{printf "%s,%s", (c?c:"000"), (s?s:"none")}')
-      echo "$(date +%s%3N),$out" >> "$TRAFFIC"
+      echo "$EPOCHREALTIME,$out" >> "$TRAFFIC"
       sleep 0.25
     done
   ) &
@@ -67,9 +72,9 @@ start_traffic() {
 # measure_switch TIMEOUT EXPECTED_SITE -> prints seconds (one decimal) or "timeout"
 measure_switch() {
   local start end
-  start=$(date +%s%N)
+  start=$EPOCHREALTIME
   if wait_until "$1" "front end served by $2" serving_is "$2"; then
-    end=$(date +%s%N); awk -v a="$start" -v b="$end" 'BEGIN{printf "%.1f", (b-a)/1e9}'
+    end=$EPOCHREALTIME; awk -v a="$start" -v b="$end" 'BEGIN{printf "%.1f", b-a}'
   else
     echo timeout
   fi
@@ -163,14 +168,14 @@ else
 fi
 
 # ---- T9: site isolation (network policies) --------------------------------------
-probe() {  # namespace target-ip -> exit 0 if the TCP connection succeeded
-  local ns=$1 ip=$2 name="isolation-probe-$RANDOM"
+probe() {  # namespace target-ip [port] -> exit 0 if the TCP connection succeeded
+  local ns=$1 ip=$2 port=${3:-8080} name="isolation-probe-$RANDOM"
   kubectl -n "$ns" run "$name" --quiet --rm -i --restart=Never --image=localhost/aegis-web:1.0.0 \
     --image-pull-policy=Never --pod-running-timeout=60s --overrides="$(cat <<JSON
 {"spec":{"automountServiceAccountToken":false,
  "securityContext":{"runAsNonRoot":true,"runAsUser":10001,"seccompProfile":{"type":"RuntimeDefault"}},
  "containers":[{"name":"$name","image":"localhost/aegis-web:1.0.0","imagePullPolicy":"Never",
-  "command":["python3","-c","import socket,sys\ntry:\n  socket.create_connection(('$ip',8080),timeout=3); print('CONNECTED'); sys.exit(0)\nexcept Exception as e:\n  print('BLOCKED', e); sys.exit(1)"],
+  "command":["python3","-c","import socket,sys\ntry:\n  socket.create_connection(('$ip',$port),timeout=3); print('CONNECTED'); sys.exit(0)\nexcept Exception as e:\n  print('BLOCKED', e); sys.exit(1)"],
   "resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"cpu":"100m","memory":"48Mi"}},
   "securityContext":{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"capabilities":{"drop":["ALL"]}}}]}}
 JSON
@@ -180,20 +185,27 @@ pod_ip=$(kubectl -n site-a get pods -l app.kubernetes.io/name=aegis-web -o jsonp
 host_ok=$(curl -s --max-time 3 "http://$pod_ip:8080/health" | jq -r .status 2>/dev/null || true)
 from_b=$(probe site-b "$pod_ip" || true)
 from_default=$(probe default "$pod_ip" || true)
-info "probe site-b -> $pod_ip: $(tail -1 <<<"$from_b")"
-info "probe default -> $pod_ip: $(tail -1 <<<"$from_default")"
-if [[ $host_ok == ok && $from_b == *BLOCKED* && $from_default == *BLOCKED* ]]; then
-  record T9 "Site isolation (network policies)" PASS "host->site-a pod allowed; site-b pod->site-a pod BLOCKED; other-namespace pod->site-a BLOCKED"
+# Positive control: the same probe CAN connect to an unrestricted service (cluster DNS, TCP 53),
+# so a BLOCKED result above is caused by the site network policies, not by the probe itself.
+dns_ip=$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}')
+control=$(probe default "$dns_ip" 53 || true)
+info "probe default -> kube-dns $dns_ip:53 (control): $(grep -m1 -E 'CONNECTED|BLOCKED' <<<"$control")"
+info "probe site-b -> $pod_ip:8080: $(grep -m1 -E 'CONNECTED|BLOCKED' <<<"$from_b")"
+info "probe default -> $pod_ip:8080: $(grep -m1 -E 'CONNECTED|BLOCKED' <<<"$from_default")"
+if [[ $host_ok == ok && $from_b == *BLOCKED* && $from_default == *BLOCKED* && $control == *CONNECTED* ]]; then
+  record T9 "Site isolation (network policies)" PASS "host->site-a pod allowed; site-b pod->site-a pod BLOCKED; other-namespace pod->site-a BLOCKED; control probe->kube-dns CONNECTED"
 else
-  record T9 "Site isolation (network policies)" FAIL "host=$host_ok site-b=$(tail -1 <<<"$from_b") default=$(tail -1 <<<"$from_default")"
+  record T9 "Site isolation (network policies)" FAIL "host=$host_ok site-b=$(grep -m1 -E 'CONNECTED|BLOCKED' <<<"$from_b") default=$(grep -m1 -E 'CONNECTED|BLOCKED' <<<"$from_default") control=$(grep -m1 -E 'CONNECTED|BLOCKED' <<<"$control")"
 fi
 
 # ---- T10: user-visible availability during the whole test -----------------------
+if kill -0 "$traffic_pid" 2>/dev/null; then info "traffic generator ran for the whole test"; else warn "traffic generator died early"; fi
 kill "$traffic_pid" 2>/dev/null || true; wait "$traffic_pid" 2>/dev/null || true; traffic_pid=""
-read -r total good bad a_cnt b_cnt worst < <(awk -F, 'NR>1{n++; if($2==200){g++; run=0} else {b++; run++; if(run>w)w=run} if($3=="site-a")a++; if($3=="site-b")bb++}
-  END{printf "%d %d %d %d %d %d\n", n, g, b, a, bb, w}' "$TRAFFIC")
+# gap = longest time between two consecutive successful responses (what a user would notice)
+read -r total good bad a_cnt b_cnt gap < <(awk -F, 'NR>1{n++; if($2==200){g++; if(last && $1-last>gap) gap=$1-last; last=$1} else b++; if($3=="site-a")a++; if($3=="site-b")bb++}
+  END{printf "%d %d %d %d %d %.1f\n", n, g, b, a, bb, gap}' "$TRAFFIC")
 avail=$(awk -v g="$good" -v n="$total" 'BEGIN{printf "%.2f", n? 100*g/n : 0}')
-detail="$total requests: $good OK ($avail%), $bad failed (longest failure run: $worst requests ~ $(awk -v w="$worst" 'BEGIN{printf "%.1f", w*0.25}')s); served by site-a=$a_cnt, site-b=$b_cnt"
+detail="$total requests (one every ~0.25 s, 2 s client timeout): $good OK ($avail%), $bad failed; longest gap between successful responses ${gap}s; served by site-a=$a_cnt, site-b=$b_cnt"
 if (( total > 0 && b_cnt > 0 && a_cnt > 0 )) && awk -v a="$avail" 'BEGIN{exit !(a>=90)}'; then
   record T10 "Continuous user traffic during failover/failback" PASS "$detail"
 else
